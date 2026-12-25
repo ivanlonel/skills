@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import ast
 import contextlib
+import ctypes
 import importlib.util
 import io
 import os
@@ -494,8 +495,7 @@ def render_child(variant: str, out: str, *targets: str) -> None:
     QgsApplication.setUITheme(theme)
     if variant == scheme.lower() and (app.palette().window().color().lightness() > 127) != (scheme == "Light"):
         print(f"{variant}: note: no picture, because this system has no {variant} color scheme here")
-        sys.stdout.flush()
-        os._exit(0)
+        end_process(0)
     translator = LongText()
     if variant == "long-text":
         app.installTranslator(translator)
@@ -566,8 +566,15 @@ def render_child(variant: str, out: str, *targets: str) -> None:
         except Exception as error:
             text = f"does not load: {type(error).__name__}: {error}"
             problem(target, text if target.endswith(".ui") else traceback.format_exc(limit=-3).strip())
+    end_process(1 if problems else 0)
+
+
+def end_process(status: int) -> None:
+    """End at once. QGIS can crash on a normal exit, and on Windows, os._exit() hangs in 1 of 60 processes."""
     sys.stdout.flush()
-    os._exit(1 if problems else 0)  # QGIS can crash on a normal exit
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.TerminateProcess(ctypes.c_void_p(-1), status)  # -1: this process
+    os._exit(status)
 
 
 # --- Self-test ---------------------------------------------------------------
@@ -796,7 +803,7 @@ def pictures():
 
         status, output = run("wrong_enum.ui", "wrong_icon.ui", "own_widget.ui", "clean.ui")
         assert status == 1 and all(word in output for word in ("Nonsense", "noSuchIcon.svg", "my_widgets")), output
-        assert output.count("Nonsense") == 1 and "Traceback" not in output, output
+        assert output.count("Nonsense") == 1 and "Traceback" not in output and "no end" not in output, output
         no_dark = "no dark color scheme" in output  # for example, on Linux without a display
         made = {f"clean-{v}.png" for v in VARIANTS if not (v == "dark" and no_dark)}
         assert {p.name for p in out.glob("clean-*")} == made | {"clean-all.png"}, output
