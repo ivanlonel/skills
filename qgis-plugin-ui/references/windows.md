@@ -192,9 +192,11 @@ def lock(field: QWidget) -> None:
   the model a role with the value, and call `setSortRole()`.
 - If a row belongs to the map, the user selects it to see it there. On
   `selectionChanged`, call `canvas.zoomToFeatureIds(layer, [fid])` and
-  `canvas.flashFeatureIds(layer, [fid])`. The map moves only when the user
-  picks a row, not after a search or a refresh. `currentChanged` is the wrong
-  signal: it also comes when Tab enters the list.
+  `canvas.flashFeatureIds(layer, [fid])`. Do the same on `activated`: Enter or
+  a double-click brings the user back to a row that is already selected. The
+  map moves only when the user picks a row, not after a search or a refresh.
+  `currentChanged` is the wrong signal: it also comes when Tab enters the
+  list.
 - For points, move the map, and zoom in only from far out.
   `zoomToFeatureIds()` goes by the nearest other point: it can zoom in to a
   few meters, and does not zoom out for the next row.
