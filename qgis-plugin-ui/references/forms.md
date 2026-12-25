@@ -163,7 +163,7 @@ lacks. In a plugin without forms, use the table and snake case:
 | `chk_` | checkbox | `grp_` | group box |
 | `rad_` | radio button | `tab_` | tab |
 | `txt_` | text | `wdg_` | any other widget |
-| `spn_` | number | | |
+| `spn_` | number | `bar_` | progress bar |
 
 Names that QGIS looks up keep the spelling of QGIS, such as
 `mOptionsListWidget`.
