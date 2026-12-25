@@ -36,7 +36,9 @@ class MeasureRoutesTask(QgsTask):
                 if self.isCanceled():
                     return False
                 self.meters += route.geometry().length()
-                self.setProgress(100 * number // self._count)  # whole numbers: at most 100 signals
+                if self._count > 0:  # -1: the provider does not know it. It can also be too low
+                    # whole numbers: at most 100 signals
+                    self.setProgress(min(100, 100 * number // self._count))
         except Exception as error:  # QGIS passes on only False, without the reason
             self.error = str(error)
             return False
