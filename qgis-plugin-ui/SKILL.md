@@ -49,9 +49,10 @@ in each theme of QGIS, and one with longer texts, without showing a window.
 ## Precedence
 
 1. **Hard rules** (marked **[hard]**) apply in each repository.
-2. **Repository conventions** come next: an explicit rule, or the pattern of
-   most existing forms. If the plugin supports a QGIS version below 4.4, its
-   compatibility rules win. Report each rule that you could not follow.
+2. **The request** comes next, and then **repository conventions**: an
+   explicit rule, or the pattern of most existing forms and commands. If the
+   plugin supports a QGIS version below 4.4, its compatibility rules win.
+   Report each rule that you could not follow.
 3. **Defaults** are all other rules, here and in the reference files. Where
    they differ from the QGIS Human Interface Guidelines, follow this skill.
 
