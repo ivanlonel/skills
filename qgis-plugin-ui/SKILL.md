@@ -203,8 +203,10 @@ Tell the user:
 
 ## Review
 
-Change no file. Use the same rules, and run `lint` and `render`. Read the
-reference files for each surface that the plugin has. Sort the findings:
+Change no file of the plugin. Read the reference file of each surface that
+the plugin has. Then do the checks of [step 5](#5-check), with the filled,
+busy, and failed states too: the forms alone do not show their faults. Sort
+the findings, and put the one with the most harm first in each group:
 
 - **Critical:** it breaks a hard rule.
 - **Warning:** it breaks another rule.
