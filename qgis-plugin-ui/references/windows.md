@@ -107,7 +107,8 @@ class RouteWindow(QgsOptionsDialogBase, FORM_CLASS):
   text at the field, and put the focus in the field. An error about several
   fields goes near the main button.
 - Do not complain before the user typed something.
-- Placeholder text is never the only label.
+- Placeholder text is hard to read in Night Mapping. Put nothing in it that
+  the user needs, and never use it in place of a label.
 
 Give each such field a label of its own in the form, in the row below the
 field and in the same column. The field then keeps its width:
@@ -154,9 +155,22 @@ box.deleteLater()
 ## Read-only windows
 
 - Open the window, and say why the user cannot change it.
-- Set text fields and number fields to `readOnly`. The user can then still
-  select and copy the text. Disable combo boxes and checkboxes.
 - Hide the buttons that change something. The only button left is Close.
+- The user can still read each value in each theme, and select and copy text:
+
+```python
+def lock(field: QWidget) -> None:
+    """Make a field read-only."""
+    if isinstance(field, QgsFileWidget):  # its own setReadOnly() makes the text gray
+        field.setFileWidgetButtonVisible(False)
+        field.lineEdit().setReadOnly(True)
+        field.lineEdit().setAcceptDrops(False)  # if not, a dropped file replaces the path
+    elif isinstance(field, (QComboBox, QAbstractButton)):
+        field.setEnabled(False)
+        field.setStyleSheet(":disabled { color: palette(window-text); }")  # for Night Mapping
+    else:
+        field.setReadOnly(True)  # keep the arrows of a number: two themes hide it without them
+```
 
 ## Lists and tables
 
@@ -165,6 +179,8 @@ box.deleteLater()
   line with the count: "12 of 58 problems". `QSortFilterProxyModel` does the
   search. The count also says when nothing matches.
 - An empty list says so, and says what to do next.
+- Leave `alternatingRowColors` off. With it, the selected row is black on dark
+  blue in the light theme of Windows 11.
 - Sort by typed values, not by their text. If not, 10 comes before 9. Give
   the model a role with the value, and call `setSortRole()`.
 - If a row belongs to the map, select it to see it there. For the row that
