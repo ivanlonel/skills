@@ -22,8 +22,8 @@ class ServiceAreaTool(QgsMapToolDigitizeFeature):
     """Draws the service area of a bus stop, and adds it to the active layer."""
 
     HINT = (
-        "Click each corner. Right-click or Enter: finish. "
-        "Backspace: remove the last corner. Esc: cancel."
+        "Click the corners. Right-click or Enter: finish. "
+        "Backspace: remove one. Esc: cancel."
     )
 
     def __init__(self, iface: QgisInterface, action: QAction) -> None:
@@ -150,7 +150,8 @@ added, area = iface.vectorLayerTools().addFeature(layer, values, geometry)
   does not uncheck it.
 - **Hint.** While the tool is active, a message shows its keys: send
   `messageEmitted` in `activate()` and `messageDiscarded` in
-  `deactivate()`. QGIS connects both.
+  `deactivate()`. QGIS connects both. A map of 700 pixels shows 85
+  characters. QGIS cuts off the rest.
 - **Keys.** Enter or a right-click finishes, Esc cancels, and Backspace or
   Delete removes the last point. In `keyPressEvent()`, `event.ignore()` marks
   a key as used. That is the reverse of normal Qt.
