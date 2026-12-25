@@ -22,11 +22,16 @@ Read [forms.md](forms.md) too: each window has a form.
   raises an error.
 - When a window closes, the focus goes back to where it was. A dialog with a
   parent does this by itself.
-- Make a dock or a modeless window once, and delete it in `unload()`.
+- Make a dock or a modeless window once, and delete it in `unload()`. If
+  `initGui()` makes the dock, QGIS restores its place and size at each start.
   `setToggleVisibilityAction()` of a `QgsDockWidget` keeps a checkable
   command in step with the dock, also if the user closes the dock.
+- A new dock with a table is only 250 pixels wide. After `addDockWidget()`,
+  call `main_window.resizeDocks([dock], [400], Qt.Orientation.Horizontal)`.
 - In the form of a dock, the top-level widget is the `QgsDockWidget`. It has
-  one `QWidget` as its child, and that child has the layout.
+  one `QWidget` as its child, and that child has the layout. A form gives
+  this layout no margins. That is right for a toolbar and a list that fill
+  the dock. Around labels, fields, and buttons, set margins of 6.
 - `QgsGui.enableAutoGeometryRestore(dialog, "my_plugin/new_route")` opens a
   dialog at the size that the user gave it. Call it in `__init__()`.
 
