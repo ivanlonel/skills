@@ -420,7 +420,7 @@ def render(targets: list[str], out: str, long_text: bool) -> int:
     with tempfile.TemporaryDirectory(prefix="check_ui", ignore_cleanup_errors=True) as profiles:
         children = [subprocess.Popen(
             [sys.executable, "-B", __file__, "--render-child", variant, out, *targets],
-            env=dict(environment, QGIS_CUSTOM_CONFIG_PATH=str(Path(profiles, variant))),
+            env=dict(environment, QGIS_CUSTOM_CONFIG_PATH=str(Path(profiles, variant)), TMPDIR=profiles),
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
             for variant in variants]
         for variant, child in zip(variants, children):
@@ -765,8 +765,11 @@ def self_test_render() -> None:
         return
 
     states = '''
+import tempfile
+from pathlib import Path
 from qgis.PyQt.QtWidgets import QLabel
 def pictures():
+    Path("left behind.txt").write_text(tempfile.mkdtemp(), encoding="utf-8")  # as qgis.testing does
     label = QLabel("one")
     yield "first state", label
     label.setText("one line that is much wider")
@@ -813,6 +816,7 @@ def pictures():
         names = {p.name for p in out.glob("first-state-*")} | {p.name for p in out.glob("second-*")}
         assert len(names) == 2 * (len(made) + 1) and (out / "own_widget-night-mapping.png").exists(), output
         assert picture("second-light.png").width() > picture("first-state-light.png").width()
+        assert not Path((folder / "left behind.txt").read_text(encoding="utf-8")).exists()
         assert run("missing.ui")[0] == 2
 
         # The "offscreen" platform ignores the color scheme. A light picture named "dark" would hide faults.

@@ -83,9 +83,10 @@ it. Fix it only if the request covers it.
 - Never start the QGIS application (`qgis`, `qgis-bin`, `qgis.bat`) for a
   check. On Windows, a start with a new profile can overwrite the password
   that protects the user's stored logins. `<qgis-python>` does all checks.
-- Before a script of your own imports `qgis`, set the environment variable
-  `QGIS_CUSTOM_CONFIG_PATH` to a new temporary folder. Without it, the
-  script writes into the user's folders. `render` does this itself.
+- Before a script of your own imports `qgis`, set the environment variables
+  `QGIS_CUSTOM_CONFIG_PATH` and `TMPDIR` to a new temporary folder, and delete
+  it at the end. Without them, the script writes into the user's folders, and
+  `qgis.testing` leaves a profile behind each time. `render` does this itself.
 - Install nothing in QGIS's Python.
 - If a QGIS is open, ask the user before you reload the plugin or change the
   project in it.
