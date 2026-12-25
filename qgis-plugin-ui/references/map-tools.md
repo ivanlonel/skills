@@ -74,7 +74,8 @@ class ServiceAreaTool(QgsMapToolDigitizeFeature):
             layer.triggerRepaint()
         else:
             layer.destroyEditCommand()
-            self.messageEmitted.emit("The layer did not accept the area.", Qgis.MessageLevel.Critical)
+            text = f"The layer “{layer.name()}” does not take new features."
+            self.messageEmitted.emit(text, Qgis.MessageLevel.Critical)
 
     def _leave(self) -> None:
         """Another layer is active. The points of the drawing are in the CRS of the old one."""
