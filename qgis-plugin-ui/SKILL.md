@@ -260,7 +260,7 @@ after the other.
 - Each state that can occur is visible. An empty state says what to do next.
   A failure says what to correct, and offers to try again.
 - A disabled control says why, in its tooltip or in a line next to it, if
-  the reason is not obvious.
+  the reason is not obvious. The main button of a window needs the line.
 - Color is never the only sign. A tooltip never replaces a label. Nothing is
   available only on hover.
 - Icons come from the QGIS theme (`QgsApplication.getThemeIcon()`), and hold
@@ -277,7 +277,7 @@ Read each file only when its condition is true.
 | File | Read it when |
 |---|---|
 | [references/forms.md](references/forms.md) | You make or change a `.ui` file, or the class that loads it |
-| [references/windows.md](references/windows.md) | You build or change a dialog, a dock, a list, or a table |
+| [references/windows.md](references/windows.md) | You build or change a dialog, a dock, a list, a table, or a field that can have an error |
 | [references/plugin-wiring.md](references/plugin-wiring.md) | You change `initGui()` or `unload()`, or add a command, a toolbar, or a dock |
 | [references/settings-pages.md](references/settings-pages.md) | The plugin gets a setting, or stores one |
 | [references/background-work.md](references/background-work.md) | Something can take longer than a second, or the user gets a message |
