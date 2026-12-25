@@ -304,7 +304,7 @@ def text_rules(form: Form, lang: str):
         if text.endswith(":") and (kind == "sentence" and name == "text" or name == "title"):
             if following is None or following.get("class") != "QLabel":
                 yield node, "colon", f"“{text}”: remove the colon"
-        if kind and wrong_case(text, kind, lang):
+        if kind and lang != "de" and wrong_case(text, kind, lang):  # German nouns have capitals
             if lang != "en":
                 hint = "use sentence case, except for names"
             elif kind == "title":
@@ -734,6 +734,7 @@ def self_test() -> int:
     assert rules(button("Salvar projeto"), lang="pt") == set()
     assert rules(button("Salvar Projeto"), lang="pt") == {"case"}
     assert rules(button("Nome da Camada"), lang="pt") == {"case"}
+    assert rules(button("Neue Route"), lang="de") == set()
     assert rules(CLEAN.replace("Point layer with the new addresses", "Point Layer Name")) == {"case"}
     assert rules(CLEAN.replace("Point layer", "Point layer Name")) == set()
     assert rules(CLEAN, annotated=frozenset({"cmb_layer"})) == set()
