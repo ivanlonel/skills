@@ -142,6 +142,9 @@ These hold other widgets, or show something:
           self.dte_opened.setDate(today)
   ```
 
+- Tab does not leave a table or a text field with several lines. Set
+  `tabKeyNavigation` of the table to false, and `tabChangesFocus` of the text
+  field to true.
 - These do not load from a form. Make them in Python, and add them to a
   layout of the form: `QgsProviderConnectionComboBox`,
   `QgsDatabaseSchemaComboBox`, `QgsDatabaseTableComboBox`,
