@@ -74,7 +74,9 @@ then moves that frame.
 
 The form connects `currentRowChanged(int)` of the list to
 `setCurrentIndex(int)` of the stack. Each item of the list has a text and an
-icon, because a narrow list shows only the icons.
+icon, because a narrow list shows only the icons. The class connects
+`buttonBox` itself. Leave its connections out of the form: with them, your
+`accept()` runs twice.
 
 ```python
 class RouteWindow(QgsOptionsDialogBase, FORM_CLASS):
