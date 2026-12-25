@@ -139,6 +139,8 @@ def _go_to(self, field: QWidget) -> None:
     page = next(i for i in range(stack.count()) if stack.widget(i).isAncestorOf(field))
     self.mOptionsListWidget.setCurrentRow(page)
     field.setFocus()
+    if field.focusPolicy() == Qt.FocusPolicy.NoFocus:  # such as QgsFileWidget
+        self.focusNextChild()  # the text field inside
 ```
 
 ## Questions
