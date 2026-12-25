@@ -13,7 +13,8 @@
 `QgsMapToolDigitizeFeature` brings most of what a drawing tool needs:
 snapping with the settings of the project, the snap marker, the preview, the
 right-click that finishes, Backspace, Delete, Esc, and the geometry in the CRS
-of the layer. It has no hint and no Enter key. The tool below adds both.
+of the layer. It has no hint, no Enter key, and no topological editing. The
+tool below adds them.
 
 ## A tool that draws
 
@@ -67,6 +68,8 @@ class ServiceAreaTool(QgsMapToolDigitizeFeature):
         area = QgsVectorLayerUtils.createFeature(layer, drawn.geometry())  # with default values
         layer.beginEditCommand("Add service area")
         if layer.addFeature(area):
+            if QgsProject.instance().topologicalEditing():
+                layer.addTopologicalPoints(area.geometry())  # new corners for the neighbors
             layer.endEditCommand()
             layer.triggerRepaint()
         else:
