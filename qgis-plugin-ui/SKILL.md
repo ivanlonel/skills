@@ -271,3 +271,6 @@ Read each file only when its condition is true.
 |---|---|
 | [references/forms.md](references/forms.md) | You make or change a `.ui` file, or the class that loads it |
 | [references/windows.md](references/windows.md) | You build or change a dialog, a dock, a list, or a table |
+| [references/plugin-wiring.md](references/plugin-wiring.md) | You change `initGui()` or `unload()`, or add a command, a toolbar, or a dock |
+| [references/settings-pages.md](references/settings-pages.md) | The plugin gets a setting, or stores one |
+| [references/background-work.md](references/background-work.md) | Something can take longer than a second, or the user gets a message |
