@@ -183,9 +183,22 @@ def lock(field: QWidget) -> None:
   blue in the light theme of Windows 11.
 - Sort by typed values, not by their text. If not, 10 comes before 9. Give
   the model a role with the value, and call `setSortRole()`.
-- If a row belongs to the map, select it to see it there. For the row that
-  becomes the current one, call `canvas.zoomToFeatureIds(layer, [fid])` and
-  `canvas.flashFeatureIds(layer, [fid])`.
+- If a row belongs to the map, the user selects it to see it there. On
+  `selectionChanged`, call `canvas.zoomToFeatureIds(layer, [fid])` and
+  `canvas.flashFeatureIds(layer, [fid])`. The map moves only when the user
+  picks a row, not after a search or a refresh. `currentChanged` is the wrong
+  signal: it also comes when Tab enters the list.
+- For points, move the map, and zoom in only from far out.
+  `zoomToFeatureIds()` goes by the nearest other point: it can zoom in to a
+  few meters, and does not zoom out for the next row.
+
+  ```python
+  canvas.panToFeatureIds(layer, [fid])
+  if canvas.scale() > 5000:
+      canvas.zoomScale(5000)
+  canvas.flashFeatureIds(layer, [fid])
+  ```
+
 - A refresh keeps the selected row and the scroll position. Find the row by
   an ID that stays the same, not by its position:
 
