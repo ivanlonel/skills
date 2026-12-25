@@ -98,8 +98,8 @@ action to this instead:
 ```python
 def _start_drawing(self) -> None:
     """Draw on the layer “Service areas”. The user saves the edits, as in QGIS."""
-    layer = self.service_areas
-    if self.iface.setActiveLayer(layer) and (layer.isEditable() or layer.startEditing()):
+    layer = QgsProject.instance().mapLayer(self.service_areas_id)  # None if the user removed it
+    if layer and self.iface.setActiveLayer(layer) and (layer.isEditable() or layer.startEditing()):
         self.iface.mapCanvas().setMapTool(self.area_tool)
     else:
         self.draw_area.setChecked(False)  # the click has checked it
