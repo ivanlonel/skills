@@ -182,7 +182,11 @@ the request is covered, and nothing else changed.
    and longer texts. Is all text readable and complete? Is the purpose clear in
    three seconds? Is the main action obvious? Can a control go away?
 4. Use each window in a script, with `QTest`: the main action, Cancel, Esc,
-   and Tab through all controls. Then run the repository's tests.
+   and Tab through all controls. Set `QT_QPA_PLATFORM=offscreen` for it: the
+   window then gets the focus, and nothing appears on the screen. If you
+   changed the wiring, start and unload the plugin in a script too.
+   `qgis.testing.mocked.get_iface()` gives it a stand-in for `iface` with a
+   real map and main window. Then run the repository's tests.
 
 If QGIS is not installed, or you cannot look at pictures, do the other
 checks.
