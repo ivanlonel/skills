@@ -219,7 +219,8 @@ def lock(field: QWidget) -> None:
       if chosen is not None:
           first = self._shown.index(0, 0)
           for index in self._shown.match(first, StopModel.ID, chosen, 1, Qt.MatchFlag.MatchExactly):
-              self.tbl_stops.setCurrentIndex(index)
+              with QSignalBlocker(self.tbl_stops.selectionModel()):  # the map stays where it is
+                  self.tbl_stops.setCurrentIndex(index)
       bar.setValue(position)
   ```
 
