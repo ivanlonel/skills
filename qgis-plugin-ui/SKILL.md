@@ -173,35 +173,39 @@ the request is covered, and nothing else changed.
 
 ### 5. Check
 
+Do all five, also after a small change. Leave one out only if it cannot run,
+for example because QGIS is not installed.
+
 1. Run `lint` on each form that you made or changed. Correct each error.
    Correct each warning, or keep it for a reason that you can name.
 2. Run `render` on the same forms. Some states exist only at run time: an
    error, a running task, filled lists, read-only. For these, write a Python
    file outside the repository with a generator `pictures()` that yields
    `(name, widget)`, and give that file to `render`.
-3. Look at each `NAME-all.png`: light, dark, Night Mapping, Blend of Gray,
-   and longer texts. Is all text readable and complete? Is the purpose clear in
+3. Open each `NAME-all.png`: light, dark, Night Mapping, Blend of Gray, and
+   longer texts. Is all text readable and complete? Is the purpose clear in
    three seconds? Is the main action obvious? Can a control go away?
 4. Use each window in a script, with `QTest`: the main action, Cancel, Esc,
    and Tab through all controls. Set `QT_QPA_PLATFORM=offscreen` for it: the
-   window then gets the focus, and nothing appears on the screen. If you
-   changed the wiring, start and unload the plugin in a script too.
+   window then gets the focus, and nothing appears on the screen. This mode
+   has no fonts, so take pictures only with `render`. If you changed the
+   wiring, start and unload the plugin in a script too.
    `qgis.testing.mocked.get_iface()` gives it a stand-in for `iface` with a
    real map and main window. Then run the repository's tests.
+5. Read the rules of this file and of the reference files that you used once
+   more, one after the other. Correct each place that breaks a rule.
 
-If QGIS is not installed, or you cannot look at pictures, do the other
-checks.
-
-**Done when:** `lint` prints no error, you looked at each state in each
-theme, and each problem is corrected or in the report.
+**Done when:** `lint` prints no error, you opened a picture of each state in
+each theme, you compared each rule with the result, and each problem is
+corrected or in the report.
 
 ### 6. Report
 
 Tell the user:
 
 1. what changed
-2. what you checked
-3. what you did not check
+2. what you checked, and the folder with the pictures that you opened
+3. what you could not check, and why
 4. which other problems you saw, the worst first
 
 **Done when:** the report has all four parts.
@@ -219,10 +223,11 @@ the findings, and put the one with the most harm first in each group:
 
 Each finding has the file and line, what the user sees, and the fix. Report a
 critical finding only if you saw it happen or can show the line that causes
-it. End with what you did not check.
+it. End with what you could not check, and why.
 
-**Done when:** you applied each hard rule, and each rule of the reference
-files, to each surface.
+**Done when:** you opened a picture of each state in each theme, and compared
+each rule of this file and of the reference files with each surface, one
+after the other.
 
 ## Text
 
