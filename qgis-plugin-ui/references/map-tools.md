@@ -29,6 +29,7 @@ class ServiceAreaTool(QgsMapToolDigitizeFeature):
     def __init__(self, iface: QgisInterface, action: QAction) -> None:
         canvas = iface.mapCanvas()
         super().__init__(canvas, iface.cadDockWidget(), QgsMapToolCapture.CaptureMode.CapturePolygon)
+        self._pan = iface.actionPan()
         self.setToolName("Service area")  # the title of the messages
         self.setAction(action)
         self.digitizingCompleted.connect(self._add)
@@ -74,8 +75,10 @@ class ServiceAreaTool(QgsMapToolDigitizeFeature):
 
     def _leave(self) -> None:
         """Another layer is active. The points of the drawing are in the CRS of the old one."""
-        self.stopCapturing()
-        self.canvas().unsetMapTool(self)
+        if self.size():  # stopCapturing() also paints the new layer, at each click in the Layers panel
+            self.stopCapturing()
+        if self.isActive():
+            self._pan.trigger()  # as QGIS does at the end of an edit tool
 ```
 
 The plugin makes one tool, and keeps it. The user can then move the map with
@@ -155,7 +158,7 @@ added, area = iface.vectorLayerTools().addFeature(layer, values, geometry)
 - **Keys.** Enter or a right-click finishes, Esc cancels, and Backspace or
   Delete removes the last point. In `keyPressEvent()`, `event.ignore()` marks
   a key as used. That is the reverse of normal Qt.
-- **Another layer.** A tool that draws drops its drawing and leaves the map
+- **Another layer.** A tool that draws drops its drawing and goes back to Pan
   when the active layer changes, on `currentLayerChanged` of the map.
 - **Undo.** Each change is one undo step. A change to many features, or one
   that is hard to undo, first shows a preview and asks.
