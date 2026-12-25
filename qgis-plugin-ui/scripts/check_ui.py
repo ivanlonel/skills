@@ -720,6 +720,11 @@ def self_test() -> int:
         (folder / "faulty.ui").write_text(FAULTS["hidden-method"], encoding="utf-8")
         assert main(["lint", str(folder)]) == 1
         assert "faulty.ui:7: error: hidden-method: " in output.getvalue(), output.getvalue()
+
+    example = Path(__file__).resolve().parents[1] / "assets" / "example" / "new_route_dialog.ui"
+    names = annotated_names(example)
+    assert "cmb_layer" in names and lint_form(example.read_bytes(), annotated=names) == []
+
     self_test_render()
     print("self-test: OK")
     return 0
