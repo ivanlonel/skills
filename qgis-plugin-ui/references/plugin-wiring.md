@@ -116,3 +116,23 @@ stays in memory. That is why `deleteLater()` is there too.
 A layer or a message can be gone before `unload()` runs: the user closed it.
 Using it then raises an error. Keep the ID of a layer, not the layer. For a
 message, ask `sip.isdeleted(item)` first (`from qgis.PyQt import sip`).
+
+## Check the wiring
+
+Start and unload the plugin in a script. Nothing may stay in the main window:
+
+```python
+iface = get_iface()  # from qgis.testing.mocked
+main = iface.mainWindow()
+for name in ("addToolBar", "addDockWidget"):  # only mocks in get_iface()
+    setattr(iface, name, getattr(main, name))
+before = set(main.children())
+plugin = classFactory(iface)
+plugin.initGui()
+plugin.unload()
+QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)  # deleteLater() works only now
+print("Left behind:", [thing.objectName() or thing for thing in main.children() if thing not in before])
+```
+
+The script does not see menus, pages, signals, tasks, and layers. Compare those
+with the table above.

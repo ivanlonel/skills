@@ -191,9 +191,10 @@ for example because QGIS is not installed.
    and Tab through all controls. Set `QT_QPA_PLATFORM=offscreen` for it: the
    window then gets the focus, and nothing appears on the screen. This mode
    has no fonts, so take pictures only with `render`. If you changed the
-   wiring, start and unload the plugin in a script too.
-   `qgis.testing.mocked.get_iface()` gives it a stand-in for `iface` with a
-   real map and main window. Then run the repository's tests.
+   wiring, also start and unload the plugin, as
+   [plugin-wiring.md](references/plugin-wiring.md) shows.
+   `qgis.testing.mocked.get_iface()` gives a stand-in for `iface` with a real
+   map and main window. Then run the repository's tests.
 5. Read the rules of this file and of the reference files that you used once
    more, one after the other. Correct each place that breaks a rule.
 
