@@ -136,9 +136,10 @@ These hold other widgets, or show something:
 
   ```python
   def _set_typed_date(self, text: str) -> None:
-      date = QDate.fromString(text, self.dte_opened.displayFormat())
-      if self.dte_opened.isNull() and date.isValid():
-          self.dte_opened.setDate(date)
+      today = QDate.currentDate()
+      shown = self.dte_opened.locale().toString(today, self.dte_opened.displayFormat())
+      if self.dte_opened.isNull() and text == shown:
+          self.dte_opened.setDate(today)
   ```
 
 - These do not load from a form. Make them in Python, and add them to a
