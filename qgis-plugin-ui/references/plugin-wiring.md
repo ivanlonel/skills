@@ -22,7 +22,9 @@
 
   ```python
   key = "Ctrl+Alt+R"
-  used = {other.shortcut().toString() for other in iface.mainWindow().findChildren(QAction)}
+  others = iface.mainWindow().findChildren(QAction)
+  # after a reload of the plugin, its old action still exists for a moment
+  used = {other.shortcut().toString() for other in others if other.objectName() != action.objectName()}
   iface.registerMainWindowAction(action, "" if key in used else key)
   ```
 
