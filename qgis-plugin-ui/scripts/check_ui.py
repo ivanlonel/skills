@@ -531,14 +531,16 @@ def render_child(variant: str, out: str, *targets: str) -> None:
         """Show a widget, but not on the screen, and save its picture."""
         window = widget.window()
         if window is widget and not isinstance(widget, (QDialog, QMainWindow)):
-            size = widget.size() if widget.testAttribute(Qt.WidgetAttribute.WA_Resized) else widget.sizeHint()
+            size = widget.size() if widget.testAttribute(Qt.WidgetAttribute.WA_Resized) else None
             if isinstance(widget, QDockWidget):
                 window = QMainWindow()
                 window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, widget)
             else:
                 window = QDialog()
                 QVBoxLayout(window).addWidget(widget)
-            window.resize(size)
+                size = size and size.grownBy(window.layout().contentsMargins())
+            if size:  # if not, the window takes the size that its content needs
+                window.resize(size)
         keep.append(window)
         window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
         window.show()
@@ -774,13 +776,18 @@ def self_test_render() -> None:
     states = '''
 import tempfile
 from pathlib import Path
-from qgis.PyQt.QtWidgets import QLabel
+from qgis.PyQt.QtWidgets import QLabel, QVBoxLayout, QWidget
 def pictures():
     Path("left behind.txt").write_text(tempfile.mkdtemp(), encoding="utf-8")  # as qgis.testing does
     label = QLabel("one")
     yield "first state", label
     label.setText("one line that is much wider")
     yield "second", label
+    page = QWidget()
+    text = QLabel("many words " * 30, wordWrap=True)
+    QVBoxLayout(page).addWidget(text)
+    yield "page", page
+    assert text.height() >= text.heightForWidth(text.width()), "the page cuts its text"
 '''
     enum = _form(_item("QLabel", "lbl_a", _prop("alignment", "Qt::AlignmentFlag::Nonsense", "set")))
     own = _form(_item("MyWidget", "wdg_own"), after=_custom(("MyWidget", "QWidget")).replace("qgis.gui", "my_widgets"))
