@@ -60,7 +60,7 @@ class NewRouteDialog(QDialog, FORM_CLASS):
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setupUi(self)
-        QgsGui.enableAutoGeometryRestore(self)  # reopens at the user's size
+        QgsGui.enableAutoGeometryRestore(self, "bus_routes/new_route")  # reopens at the user's size
 
         # Not in the form, because a "filters" property stops it from loading.
         self.cmb_layer.setFilters(Qgis.LayerFilter.PointLayer)
