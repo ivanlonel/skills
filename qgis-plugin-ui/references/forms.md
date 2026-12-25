@@ -129,7 +129,18 @@ These hold other widgets, or show something:
 - A number that can be empty: give the spin box a `minimum` below the first
   valid value, and a `specialValueText` such as "Not set". At its minimum,
   the field is empty.
-- A date that can be empty: set `allowNull`, and read `isNull()`.
+- A date that can be empty: set `allowNull`, and read `isNull()`. An empty
+  date field shows today's date while it has the focus. If the user types that
+  same date, QGIS sees no change, and the field is empty again afterwards.
+  Connect `textEdited` of its `lineEdit()` to this:
+
+  ```python
+  def _set_typed_date(self, text: str) -> None:
+      date = QDate.fromString(text, self.dte_opened.displayFormat())
+      if self.dte_opened.isNull() and date.isValid():
+          self.dte_opened.setDate(date)
+  ```
+
 - These do not load from a form. Make them in Python, and add them to a
   layout of the form: `QgsProviderConnectionComboBox`,
   `QgsDatabaseSchemaComboBox`, `QgsDatabaseTableComboBox`,

@@ -98,6 +98,9 @@ class RouteWindow(QgsOptionsDialogBase, FORM_CLASS):
 ## Errors
 
 - A control prevents an error where it can: a range, a list, a file filter.
+  But a number field silently changes a stored value that is outside its range,
+  and Save then writes the changed value. If old data can have such values, use
+  a wide range, and show the error at the field.
 - If a required field is empty, disable the main button. A line next to it
   says what is missing. The example dialog does this.
 - If a check can only run when the user saves, keep the dialog open. Show the
