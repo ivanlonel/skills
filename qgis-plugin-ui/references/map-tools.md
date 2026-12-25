@@ -156,6 +156,16 @@ and add the feature. `values` is `{index of the field: value}`:
 added, area = iface.vectorLayerTools().addFeature(layer, values, geometry)
 ```
 
+In a script, `cadDockWidget()` and `actionPan()` of `get_iface()` are only
+mocks, and the tool does not start. Give it a real dock first:
+
+```python
+iface.cadDockWidget.return_value = QgsAdvancedDigitizingDockWidget(iface.mapCanvas())
+```
+
+A click in a script snaps only if the mouse was there before, for about 0.3 s:
+QGIS builds the index of the points in the background.
+
 ## Rules for each tool
 
 - **Button.** Its action is checkable. `setAction()` checks it while the

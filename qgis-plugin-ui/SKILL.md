@@ -183,18 +183,21 @@ for example because QGIS is not installed.
 2. Run `render` on the same forms. Some states exist only at run time: an
    error, a running task, filled lists, read-only. For these, write a Python
    file outside the repository with a generator `pictures()` that yields
-   `(name, widget)`, and give that file to `render`.
+   `(name, widget)`, and give that file to `render`. Files in one command
+   share the QGIS project: the layers of the first are there for the next.
 3. Open each `NAME-all.png`: light, dark, Night Mapping, Blend of Gray, and
    longer texts. Is all text readable and complete? Is the purpose clear in
    three seconds? Is the main action obvious? Can a control go away?
 4. Use each window in a script, with `QTest`: the main action, Cancel, Esc,
    and Tab through all controls. Set `QT_QPA_PLATFORM=offscreen` for it: the
    window then gets the focus, and nothing appears on the screen. This mode
-   has no fonts, so take pictures only with `render`. If you changed the
-   wiring, also start and unload the plugin, as
+   has no fonts, so take pictures only with `render`. `keyClicks()` types only
+   ASCII: with another letter, the process ends without a message. If you
+   changed the wiring, also start and unload the plugin, as
    [plugin-wiring.md](references/plugin-wiring.md) shows.
    `qgis.testing.mocked.get_iface()` gives a stand-in for `iface` with a real
-   map and main window. Then run the repository's tests.
+   map and main window. All else in it is a `Mock`, also the message bar.
+   Then run the repository's tests.
 5. Read the rules of this file and of the reference files that you used once
    more, one after the other. Correct each place that breaks a rule.
 
