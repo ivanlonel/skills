@@ -66,6 +66,10 @@ QDialog  <your class>
   └ QDialogButtonBox  buttonBox
 ```
 
+The class moves `buttonBox` below the pages. If a line stands next to the
+button box, put both in a `QFrame` with the name `mButtonBoxFrame`. The class
+then moves that frame.
+
 The form connects `currentRowChanged(int)` of the list to
 `setCurrentIndex(int)` of the stack. Each item of the list has a text and an
 icon, because a narrow list shows only the icons.

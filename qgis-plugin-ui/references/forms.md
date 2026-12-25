@@ -71,6 +71,8 @@ own form.
 
 ## Layout
 
+- A page of fields ends with a vertical spacer. Without it, the rows spread
+  over the whole height.
 - Each container that has child widgets has a layout. A tab widget, a stack,
   a splitter, and a scroll area have none. Their pages have one.
 - Only the top-level widget has a `geometry`. No widget has a fixed size, a
