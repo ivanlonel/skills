@@ -8,9 +8,10 @@
 lint needs only Python 3.9 or later. PATH is a form, or a folder with forms.
 
 render needs the Python of QGIS 4. It takes one picture of each TARGET in each
-theme, and one with longer texts. TARGET is a form, or a Python file with a
-generator pictures() that yields (name, widget). Start it in the root directory
-of the plugin's repository, so that a TARGET can import the plugin.
+theme, and one with longer texts. NAME-all.png has them side by side. TARGET is
+a form, or a Python file with a generator pictures() that yields (name, widget).
+Start it in the root directory of the plugin's repository, so that a TARGET can
+import the plugin.
 
 Exit status: 0 = no errors (warnings can exist), 1 = errors, 2 = usage error.
 """
@@ -415,7 +416,7 @@ def render(targets: list[str], out: str, long_text: bool) -> int:
     elif not environment.get("DISPLAY") and not environment.get("WAYLAND_DISPLAY"):
         environment["QT_QPA_PLATFORM"] = "offscreen"
     variants = [variant for variant in VARIANTS if long_text or variant != "long-text"]
-    lines, failed = [], False
+    lines, windows, failed = [], {}, False
     with tempfile.TemporaryDirectory(prefix="check_ui", ignore_cleanup_errors=True) as profiles:
         children = [subprocess.Popen(
             [sys.executable, "-B", __file__, "--render-child", variant, out, *targets],
@@ -429,13 +430,36 @@ def render(targets: list[str], out: str, long_text: bool) -> int:
                 child.kill()
                 output, errors = child.communicate()
                 errors = f"no end after {TIME_LIMIT} seconds. Does a target call exec()?"
-            lines += output.splitlines()
+            for line in output.splitlines():
+                window, is_picture, _ = line.partition(f"-{variant}.png")
+                if is_picture:
+                    windows.setdefault(window, []).append(variant)
+                else:
+                    lines.append(line)
             if child.returncode not in (0, 1):
                 lines += [f"{variant}: error: the process stopped with exit status {child.returncode}",
                           *errors.splitlines()[-8:]]
             failed |= child.returncode != 0
+    lines += [make_sheet(window, made) for window, made in windows.items()]
     print("\n".join(dict.fromkeys(lines)))  # each variant reports the same problems
     return 1 if failed else 0
+
+
+def make_sheet(window: str, variants: list[str]) -> str:
+    """Put the pictures of one window into one file, two in a row, and describe it."""
+    from qgis.PyQt.QtGui import QColor, QImage, QPainter
+
+    images = [QImage(f"{window}-{variant}.png") for variant in variants]
+    width = max(image.width() for image in images) + 10
+    height = max(image.height() for image in images) + 10
+    sheet = QImage(2 * width, (len(images) + 1) // 2 * height, QImage.Format.Format_RGB32)
+    sheet.fill(QColor("steelblue"))  # no theme has this color
+    painter = QPainter(sheet)
+    for index, image in enumerate(images):
+        painter.drawImage(index % 2 * width, index // 2 * height, image)
+    painter.end()
+    sheet.save(f"{window}-all.png")
+    return f"{window}-all.png: {', '.join(variants)}"
 
 
 def render_child(variant: str, out: str, *targets: str) -> None:
@@ -772,16 +796,22 @@ def pictures():
         assert output.count("Nonsense") == 1 and "Traceback" not in output, output
         no_dark = "no dark color scheme" in output  # for example, on Linux without a display
         made = {f"clean-{v}.png" for v in VARIANTS if not (v == "dark" and no_dark)}
-        assert {p.name for p in out.glob("clean-*")} == made, output
+        assert {p.name for p in out.glob("clean-*")} == made | {"clean-all.png"}, output
         assert picture("clean-light.png").pixelColor(3, 3).lightness() > 200
         assert no_dark or picture("clean-dark.png").pixelColor(3, 3).lightness() < 60
         assert picture("clean-long-text.png").width() > picture("clean-light.png").width()
+        sheet = picture("clean-all.png")
+        assert sheet.width() > 2 * picture("clean-long-text.png").width()
+        assert sheet.pixelColor(3, 3).lightness() > 200
+        assert no_dark or sheet.pixelColor(sheet.width() // 2 + 3, 3).lightness() < 60
+        order = ", ".join(v for v in VARIANTS if not (v == "dark" and no_dark))
+        assert f"clean-all.png: {order}\n" in output and "clean-light.png" not in output, output
 
         (folder / "my_widgets.py").write_text("from qgis.PyQt.QtWidgets import QWidget\nclass MyWidget(QWidget): pass\n")
         status, output = run("own_widget.ui", "states.py")
         assert status == 0, output
         names = {p.name for p in out.glob("first-state-*")} | {p.name for p in out.glob("second-*")}
-        assert len(names) == 2 * len(made) and (out / "own_widget-night-mapping.png").exists(), output
+        assert len(names) == 2 * (len(made) + 1) and (out / "own_widget-night-mapping.png").exists(), output
         assert picture("second-light.png").width() > picture("first-state-light.png").width()
         assert run("missing.ui")[0] == 2
 

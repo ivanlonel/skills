@@ -37,8 +37,9 @@ python3 <skill>/scripts/check_ui.py lint PATH... [--lang en]
 ```
 
 `lint` checks forms (`.ui` files). `render` takes a picture of each target
-in each theme of QGIS, without showing a window. `<qgis-python>` is the
-Python that can import `qgis.core`:
+in each theme of QGIS, and one with longer texts, without showing a window.
+`NAME-all.png` has them side by side. If the plugin has no translations, add
+`--no-long-text`. `<qgis-python>` is the Python that can import `qgis.core`:
 
 - Windows: `bin\python-qgis.bat` in the QGIS folder. Use `python` for
   `lint` if `python3` is not found.
@@ -176,8 +177,8 @@ the request is covered, and nothing else changed.
    error, a running task, filled lists, read-only. For these, write a Python
    file outside the repository with a generator `pictures()` that yields
    `(name, widget)`, and give that file to `render`.
-3. Look at each picture: light, dark, Night Mapping, Blend of Gray, and
-   longer texts. Is all text readable and complete? Is the purpose clear in
+3. Look at each `NAME-all.png`: light, dark, Night Mapping, Blend of Gray,
+   and longer texts. Is all text readable and complete? Is the purpose clear in
    three seconds? Is the main action obvious? Can a control go away?
 4. Use each window in a script, with `QTest`: the main action, Cancel, Esc,
    and Tab through all controls. Then run the repository's tests.
