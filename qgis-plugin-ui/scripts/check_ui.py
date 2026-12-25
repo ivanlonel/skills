@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Check the forms (.ui files) of a QGIS plugin.
+"""Check the forms (.ui files) of a QGIS plugin, and take pictures of its windows.
 
   python3 check_ui.py lint PATH... [--lang en]
+  <QGIS's Python> check_ui.py render TARGET... --out DIR [--no-long-text]
   python3 check_ui.py --self-test
 
 lint needs only Python 3.9 or later. PATH is a form, or a folder with forms.
+
+render needs the Python of QGIS 4. It takes one picture of each TARGET in each
+theme, and one with longer texts. TARGET is a form, or a Python file with a
+generator pictures() that yields (name, widget). Start it in the root directory
+of the plugin's repository, so that a TARGET can import the plugin.
 
 Exit status: 0 = no errors (warnings can exist), 1 = errors, 2 = usage error.
 """
@@ -13,10 +19,14 @@ from __future__ import annotations
 import argparse
 import ast
 import contextlib
+import importlib.util
 import io
+import os
 import re
+import subprocess
 import sys
 import tempfile
+import traceback
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import NamedTuple
@@ -368,6 +378,174 @@ def lint(paths: list[str], lang: str) -> int:
     return 1 if any(finding.severity == "error" for finding in findings) else 0
 
 
+# --- Render (needs QGIS) -----------------------------------------------------
+
+# Each variant: a theme of QGIS, and a color scheme of Qt ("" = the theme decides).
+VARIANTS = {
+    "light": ("default", "Light"),
+    "dark": ("default", "Dark"),
+    "night-mapping": ("Night Mapping", ""),
+    "blend-of-gray": ("Blend of Gray", ""),
+    "long-text": ("default", "Light"),
+}
+TIME_LIMIT = 180  # seconds
+WHICH_PYTHON = ("Start this script with the Python of QGIS 4 or later: bin\\python-qgis.bat in the QGIS folder on "
+                "Windows, the python3 that can import qgis.core on Linux, Contents/MacOS/python in the QGIS app on macOS")
+
+
+def render(targets: list[str], out: str, long_text: bool) -> int:
+    """Take the pictures of each target, with one process for each variant."""
+    try:
+        from qgis.core import Qgis
+    except ImportError:
+        print(f"This Python cannot import QGIS. {WHICH_PYTHON}")
+        return 2
+    if Qgis.versionInt() < 40000:
+        print(f"This is the Python of QGIS {Qgis.version()}. {WHICH_PYTHON}")
+        return 2
+    for target in targets:
+        if not Path(target).is_file() or Path(target).suffix not in (".ui", ".py"):
+            print(f"{target}: not a .ui or .py file")
+            return 2
+    Path(out).mkdir(parents=True, exist_ok=True)
+
+    environment = dict(os.environ, PYTHONUTF8="1")
+    if sys.platform in ("win32", "darwin"):
+        environment.pop("QT_QPA_PLATFORM", None)  # "offscreen" draws boxes instead of text on Windows
+    elif not environment.get("DISPLAY") and not environment.get("WAYLAND_DISPLAY"):
+        environment["QT_QPA_PLATFORM"] = "offscreen"
+    variants = [variant for variant in VARIANTS if long_text or variant != "long-text"]
+    lines, failed = [], False
+    with tempfile.TemporaryDirectory(prefix="check_ui", ignore_cleanup_errors=True) as profiles:
+        children = [subprocess.Popen(
+            [sys.executable, "-B", __file__, "--render-child", variant, out, *targets],
+            env=dict(environment, QGIS_CUSTOM_CONFIG_PATH=str(Path(profiles, variant))),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
+            for variant in variants]
+        for variant, child in zip(variants, children):
+            try:
+                output, errors = child.communicate(timeout=TIME_LIMIT)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                output, errors = child.communicate()
+                errors = f"no end after {TIME_LIMIT} seconds. Does a target call exec()?"
+            lines += output.splitlines()
+            if child.returncode not in (0, 1):
+                lines += [f"{variant}: error: the process stopped with exit status {child.returncode}",
+                          *errors.splitlines()[-8:]]
+            failed |= child.returncode != 0
+    print("\n".join(dict.fromkeys(lines)))  # each variant reports the same problems
+    return 1 if failed else 0
+
+
+def render_child(variant: str, out: str, *targets: str) -> None:
+    """Take the pictures for one variant.
+
+    A process has only one theme, because colors of the first theme stay after a change.
+    """
+    from qgis.core import QgsApplication
+    from qgis.gui import QgsGui
+    from qgis.PyQt import uic
+    from qgis.PyQt.QtCore import QFile, Qt, QTranslator
+    from qgis.PyQt.QtGui import QGuiApplication
+    from qgis.PyQt.QtWidgets import QDialog, QDockWidget, QMainWindow, QVBoxLayout
+
+    class LongText(QTranslator):
+        """Makes each text 40 % longer. If the last bracket is not visible, the text is cut off."""
+
+        def translate(self, context, text, *_):
+            return f"[{text}{'~' * (len(text) * 2 // 5)}]"
+
+        def isEmpty(self):
+            return False
+
+    app = QgsApplication([], True)
+    app.initQgis()
+    QgsGui.editorWidgetRegistry().initEditors()  # without it, an attribute form crashes
+    sys.path[:0] = [os.getcwd()]
+    sys.path.append(str(Path(QgsApplication.pkgDataPath(), "python", "plugins")))  # for "import processing"
+    theme, scheme = VARIANTS[variant]
+    if scheme:
+        QGuiApplication.styleHints().setColorScheme(Qt.ColorScheme[scheme])
+    QgsApplication.setUITheme(theme)
+    if variant == scheme.lower() and (app.palette().window().color().lightness() > 127) != (scheme == "Light"):
+        print(f"{variant}: note: no picture, because this system has no {variant} color scheme here")
+        sys.stdout.flush()
+        os._exit(0)
+    translator = LongText()
+    if variant == "long-text":
+        app.installTranslator(translator)
+    keep, saved, problems = [], set(), []
+
+    def problem(target, text):
+        problems.append(target)
+        print(f"{target}: error: {text}")
+
+    def load(path):
+        """Open a form as a window. Only setupUi() finds most faults."""
+        form_class, base = uic.loadUiType(path)
+        window = type("Window", (base, form_class), {})()
+        window.setupUi(window)
+        return window
+
+    def pictures(target):
+        """Each (name, widget) of a target."""
+        path = Path(target)
+        if path.suffix == ".ui":
+            for node in parse(path.read_bytes())[0].iter("iconset"):
+                for icon in {text.strip() for text in node.itertext()} - {""}:
+                    if not (QFile.exists(icon) if icon.startswith(":") else (path.parent / icon).exists()):
+                        problem(target, f"the icon {icon} does not exist, and Qt shows nothing for it")
+            yield path.stem, load(path)
+        else:
+            spec = importlib.util.spec_from_file_location(path.stem, path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            yield from module.pictures()
+
+    def save(target, name, widget):
+        """Show a widget, but not on the screen, and save its picture."""
+        window = widget.window()
+        if window is widget and not isinstance(widget, (QDialog, QMainWindow)):
+            size = widget.size() if widget.testAttribute(Qt.WidgetAttribute.WA_Resized) else widget.sizeHint()
+            if isinstance(widget, QDockWidget):
+                window = QMainWindow()
+                window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, widget)
+            else:
+                window = QDialog()
+                QVBoxLayout(window).addWidget(widget)
+            window.resize(size)
+        keep.append(window)
+        window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+        window.show()
+        for _ in range(3):  # a new layout can need another round
+            app.processEvents()
+        stem = re.sub(r"[^\w.-]+", "-", name)
+        file = Path(out, f"{stem}-{variant}.png")
+        if file in saved or not window.grab().save(str(file)):
+            problem(target, f"cannot save {file}. Give each picture its own name")
+            return
+        saved.add(file)
+        print(file)
+
+    def show_exception(*error):
+        problem("exception", "".join(traceback.format_exception(*error, limit=-3)).strip())
+
+    sys.excepthook = show_exception  # an exception in a slot stops PyQt without it
+    for target in targets:
+        try:
+            for name, widget in pictures(target):
+                keep.append(widget)
+                save(target, name, widget)
+        except ModuleNotFoundError as error:
+            problem(target, f"{error}. Start this script in the folder that holds “{error.name}”")
+        except Exception as error:
+            text = f"does not load: {type(error).__name__}: {error}"
+            problem(target, text if target.endswith(".ui") else traceback.format_exc(limit=-3).strip())
+    sys.stdout.flush()
+    os._exit(1 if problems else 0)  # QGIS can crash on a normal exit
+
+
 # --- Self-test ---------------------------------------------------------------
 
 def _prop(name, value, kind="string", tag="property"):
@@ -403,14 +581,15 @@ _LAYERS = _custom(("QgsMapLayerComboBox", "QComboBox"))
 CLEAN = _form(
     _item("QGroupBox", "grp_map", _prop("title", "Map") + _GRID % (
         "map",
-        _item("QLabel", "lbl_layer", _prop("text", "Point layer") + _prop("buddy", "cmb_layer", "cstring"),
-              ' row="0" column="0"')
+        _item("QLabel", "lbl_layer", _prop("text", "Point layer with the new addresses") + _prop(
+            "buddy", "cmb_layer", "cstring"), ' row="0" column="0"')
         + _item("QgsMapLayerComboBox", "cmb_layer", place=' row="0" column="1"')))
     + '   <item>\n    <spacer name="spc_end">\n     <property name="orientation">\n'
       "      <enum>Qt::Orientation::Vertical</enum>\n     </property>\n"
       '     <property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property>\n'
       "    </spacer>\n   </item>\n"
-    + _item("QDialogButtonBox", "button_box"),
+    + _item("QDialogButtonBox", "button_box", _prop(
+        "standardButtons", "QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Ok", "set")),
     top=_prop("windowTitle", "Layer") + "\n", after=_LAYERS)
 
 # Each form breaks exactly one rule.
@@ -522,7 +701,7 @@ def self_test() -> int:
     assert rules(button("Salvar projeto"), lang="pt") == set()
     assert rules(button("Salvar Projeto"), lang="pt") == {"case"}
     assert rules(button("Nome da Camada"), lang="pt") == {"case"}
-    assert rules(CLEAN.replace("Point layer", "Point Layer Name")) == {"case"}
+    assert rules(CLEAN.replace("Point layer with the new addresses", "Point Layer Name")) == {"case"}
     assert rules(CLEAN.replace("Point layer", "Point layer Name")) == set()
     assert rules(CLEAN, annotated=frozenset({"cmb_layer"})) == set()
     assert rules(CLEAN, annotated=frozenset({"cmb_gone"})) == {"annotation"}
@@ -541,8 +720,70 @@ def self_test() -> int:
         (folder / "faulty.ui").write_text(FAULTS["hidden-method"], encoding="utf-8")
         assert main(["lint", str(folder)]) == 1
         assert "faulty.ui:7: error: hidden-method: " in output.getvalue(), output.getvalue()
+    self_test_render()
     print("self-test: OK")
     return 0
+
+
+def self_test_render() -> None:
+    try:
+        from qgis.PyQt.QtGui import QImage
+    except ImportError:
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            assert main(["render", __file__, "--out", "unused"]) == 2
+        assert "python-qgis" in output.getvalue() and output.getvalue().count("\n") == 1, output.getvalue()
+        print("render: skipped, no QGIS")
+        return
+
+    states = '''
+from qgis.PyQt.QtWidgets import QLabel
+def pictures():
+    label = QLabel("one")
+    yield "first state", label
+    label.setText("one line that is much wider")
+    yield "second", label
+'''
+    enum = _form(_item("QLabel", "lbl_a", _prop("alignment", "Qt::AlignmentFlag::Nonsense", "set")))
+    own = _form(_item("MyWidget", "wdg_own"), after=_custom(("MyWidget", "QWidget")).replace("qgis.gui", "my_widgets"))
+    files = {"clean.ui": CLEAN, "wrong_enum.ui": enum, "wrong_icon.ui": FAULTS["icon-button"].replace(
+        "mActionAdd", "noSuchIcon"), "own_widget.ui": own, "states.py": states}
+    with tempfile.TemporaryDirectory() as temporary:
+        folder = Path(temporary, "é x")
+        out = folder / "out"
+        folder.mkdir()
+        for name, text in files.items():
+            (folder / name).write_text(text, encoding="utf-8")
+
+        def run(*targets, command=("render", "--out", "out"), **variables):
+            result = subprocess.run([sys.executable, "-B", __file__, *command, *targets], cwd=folder, encoding="utf-8",
+                                    errors="replace", capture_output=True, env=dict(os.environ, **variables))
+            return result.returncode, result.stdout + result.stderr
+
+        def picture(name):
+            return QImage(str(out / name))
+
+        status, output = run("wrong_enum.ui", "wrong_icon.ui", "own_widget.ui", "clean.ui")
+        assert status == 1 and all(word in output for word in ("Nonsense", "noSuchIcon.svg", "my_widgets")), output
+        assert output.count("Nonsense") == 1 and "Traceback" not in output, output
+        no_dark = "no dark color scheme" in output  # for example, on Linux without a display
+        made = {f"clean-{v}.png" for v in VARIANTS if not (v == "dark" and no_dark)}
+        assert {p.name for p in out.glob("clean-*")} == made, output
+        assert picture("clean-light.png").pixelColor(3, 3).lightness() > 200
+        assert no_dark or picture("clean-dark.png").pixelColor(3, 3).lightness() < 60
+        assert picture("clean-long-text.png").width() > picture("clean-light.png").width()
+
+        (folder / "my_widgets.py").write_text("from qgis.PyQt.QtWidgets import QWidget\nclass MyWidget(QWidget): pass\n")
+        status, output = run("own_widget.ui", "states.py")
+        assert status == 0, output
+        names = {p.name for p in out.glob("first-state-*")} | {p.name for p in out.glob("second-*")}
+        assert len(names) == 2 * len(made) and (out / "own_widget-night-mapping.png").exists(), output
+        assert picture("second-light.png").width() > picture("first-state-light.png").width()
+        assert run("missing.ui")[0] == 2
+
+        # The "offscreen" platform ignores the color scheme. A light picture named "dark" would hide faults.
+        status, output = run("other", "clean.ui", command=("--render-child", "dark"),
+                             QT_QPA_PLATFORM="offscreen", QGIS_CUSTOM_CONFIG_PATH=str(folder / "profile"))
+        assert status == 0 and "no dark color scheme" in output and not (folder / "other").exists(), output
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -552,12 +793,20 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv == ["--self-test"]:
         return self_test()
-    parser = argparse.ArgumentParser(description="Check the forms (.ui files) of a QGIS plugin.")
+    if argv[:1] == ["--render-child"]:
+        render_child(*argv[1:])
+    parser = argparse.ArgumentParser(description="Check the forms (.ui files) of a QGIS plugin, and take pictures of them.")
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("lint", help="check forms without QGIS")
     command.add_argument("paths", nargs="+", metavar="PATH", help="a form, or a folder with forms")
     command.add_argument("--lang", default="en", help="the language of the texts in the forms (default: en)")
+    command = commands.add_parser("render", help="take pictures of windows, with QGIS's Python")
+    command.add_argument("targets", nargs="+", metavar="TARGET", help="a form, or a Python file with pictures()")
+    command.add_argument("--out", required=True, metavar="DIR", help="the folder for the pictures")
+    command.add_argument("--no-long-text", action="store_true", help="for a plugin without translations")
     args = parser.parse_args(argv)
+    if args.command == "render":
+        return render(args.targets, args.out, not args.no_long_text)
     return lint(args.paths, args.lang.lower()[:2])
 
 
