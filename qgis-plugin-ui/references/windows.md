@@ -156,7 +156,8 @@ box.deleteLater()
 
 - Open the window, and say why the user cannot change it.
 - Hide the buttons that change something. The only button left is Close.
-- The user can still read each value in each theme, and select and copy text:
+- The user can still read each value in each theme, and select and copy text.
+  Lock a date again after each new value, or its clear button comes back:
 
 ```python
 def lock(field: QWidget) -> None:
@@ -165,7 +166,13 @@ def lock(field: QWidget) -> None:
         field.setFileWidgetButtonVisible(False)
         field.lineEdit().setReadOnly(True)
         field.lineEdit().setAcceptDrops(False)  # if not, a dropped file replaces the path
-    elif isinstance(field, (QComboBox, QAbstractButton)):
+    elif isinstance(field, (QgsColorButton, QgsColorRampButton, QgsSymbolButton, QgsFontButton)):
+        field.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)  # disabled, it is gray
+        field.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    elif isinstance(field, QAbstractItemView):  # the user can still scroll and select
+        # if its items have check marks, also remove their flag ItemIsUserCheckable
+        field.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    elif isinstance(field, (QComboBox, QAbstractButton)) or not hasattr(field, "setReadOnly"):
         field.setEnabled(False)
         field.setStyleSheet(":disabled { color: palette(window-text); }")  # for Night Mapping
     else:
