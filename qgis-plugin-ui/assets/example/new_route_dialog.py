@@ -60,6 +60,7 @@ class NewRouteDialog(QDialog, FORM_CLASS):
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setupUi(self)
+        self.setObjectName("bus_routes_new_route")  # QGIS files the size under this name
         QgsGui.enableAutoGeometryRestore(self, "bus_routes/new_route")  # reopens at the user's size
 
         # Not in the form, because a "filters" property stops it from loading.

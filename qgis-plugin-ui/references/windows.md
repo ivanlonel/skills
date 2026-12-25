@@ -33,7 +33,9 @@ Read [forms.md](forms.md) too: each window has a form.
   this layout no margins. That is right for a toolbar and a list that fill
   the dock. Around labels, fields, and buttons, set margins of 6.
 - `QgsGui.enableAutoGeometryRestore(dialog, "my_plugin/new_route")` opens a
-  dialog at the size that the user gave it. Call it in `__init__()`.
+  dialog at the size that the user gave it. Call it in `__init__()`, after
+  `setObjectName("my_plugin_new_route")`. If two open dialogs have the same
+  name, QGIS mixes up their sizes, also if they belong to two plugins.
 
 ## Sections
 

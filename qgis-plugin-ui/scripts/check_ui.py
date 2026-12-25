@@ -169,10 +169,14 @@ def name_rules(form: Form, annotated: frozenset[str]):
     for name in sorted(annotated - seen.keys()):
         yield form.top, "annotation", (
             f"the Python class expects “{name}”, but the form has no such object. Use one name in both files")
+    window, title = form.top.get("name"), form.root.findtext("class")
     for node in form.root.iter():
         buddy = node.tag == "cstring" and form.parents[node].get("name") == "buddy"
         name = (node.text or "").strip()
-        if (buddy or node.tag in ("tabstop", "sender", "receiver")) and name not in seen:
+        if node.tag in ("sender", "receiver") and name in (window, title):
+            if name != title:  # PyQt finds the window only by <class>
+                yield node, "missing-object", f"in a connection, the window has the name of <class>: “{title}”"
+        elif (buddy or node.tag in ("tabstop", "sender", "receiver")) and name not in seen:
             yield node, "missing-object", f"the form has no object “{name}”. Correct the name, or remove the line"
 
 
@@ -735,6 +739,11 @@ def self_test() -> int:
     assert rules(button("Salvar Projeto"), lang="pt") == {"case"}
     assert rules(button("Nome da Camada"), lang="pt") == {"case"}
     assert rules(button("Neue Route"), lang="de") == set()
+    other_name = CLEAN.replace('name="Test"', 'name="bus_routes_test"').replace("</ui>", (
+        "<connections><connection><sender>button_box</sender><signal>accepted()</signal><receiver>%s</receiver>"
+        "<slot>accept()</slot></connection></connections></ui>"))
+    assert rules(other_name % "Test") == set()
+    assert rules(other_name % "bus_routes_test") == {"missing-object"}
     assert rules(CLEAN.replace("Point layer with the new addresses", "Point Layer Name")) == {"case"}
     assert rules(CLEAN.replace("Point layer", "Point layer Name")) == set()
     assert rules(CLEAN, annotated=frozenset({"cmb_layer"})) == set()

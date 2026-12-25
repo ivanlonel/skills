@@ -193,6 +193,7 @@ class NewRouteDialog(QDialog, FORM_CLASS):
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setupUi(self)
+        self.setObjectName("bus_routes_new_route")  # unique in QGIS, not only in the form
 ```
 
 - The first base class is the class of the top-level widget in the form.
