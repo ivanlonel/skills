@@ -117,6 +117,9 @@ def _start_drawing(self) -> None:
         self.iface.messageBar().pushWarning(TITLE, text)
 ```
 
+This action turns the edit mode on itself. So it is enabled also when the
+layer is not in edit mode.
+
 Do not use `setLayer()` of the tool. It keeps its layer when the user picks
 another one: the new points then have the wrong CRS, and QGIS crashes when
 one of the layers is removed.
