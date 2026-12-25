@@ -106,10 +106,13 @@ action to this instead:
 def _start_drawing(self) -> None:
     """Draw on the layer “Service areas”. The user saves the edits, as in QGIS."""
     layer = QgsProject.instance().mapLayer(self.service_areas_id)  # None if the user removed it
+    canvas = self.iface.mapCanvas()
     if layer and self.iface.setActiveLayer(layer) and (layer.isEditable() or layer.startEditing()):
-        self.iface.mapCanvas().setMapTool(self.area_tool)
+        canvas.setMapTool(self.area_tool)
     else:
-        self.draw_area.setChecked(False)  # the click has checked it
+        self.draw_area.setChecked(False)  # the click has checked it,
+        if canvas.mapTool() and canvas.mapTool().action():
+            canvas.mapTool().action().setChecked(True)  # and unchecked the tool in use
         text = "Show the layer “Service areas” in the Layers panel, and make sure that you can edit it."
         self.iface.messageBar().pushWarning(TITLE, text)
 ```
