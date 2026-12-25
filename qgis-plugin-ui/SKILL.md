@@ -87,7 +87,9 @@ it. Fix it only if the request covers it.
 - Before a script of your own imports `qgis`, set the environment variables
   `QGIS_CUSTOM_CONFIG_PATH` and `TMPDIR` to a new temporary folder, and delete
   it at the end. Without them, the script writes into the user's folders, and
-  `qgis.testing` leaves a profile behind each time. `render` does this itself.
+  `qgis.testing` leaves a profile behind each time. Then call `start_app()`
+  from `qgis.testing` before anything else. Without it, QGIS writes a database
+  into the current folder. `render` does all this itself.
 - Install nothing in QGIS's Python.
 - If a QGIS is open, ask the user before you reload the plugin or change the
   project in it.
