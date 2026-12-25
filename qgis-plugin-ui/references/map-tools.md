@@ -115,16 +115,25 @@ Snapping is off in a new project. If the points must snap, turn it on for the
 map while the tool is active. The project keeps its settings:
 
 ```python
+# in __init__(): each new layer puts the settings of the project back
+QgsProject.instance().snappingConfigChanged.connect(self._snap)
+
 # in activate(), after super().activate()
-if not QgsProject.instance().snappingConfig().enabled():
-    config = QgsSnappingConfig(QgsProject.instance())  # the tolerance from the options of QGIS
-    config.setEnabled(True)
-    config.setMode(Qgis.SnappingMode.ActiveLayer)
-    config.setTypeFlag(Qgis.SnappingType.Vertex | Qgis.SnappingType.Segment)
-    self.canvas().snappingUtils().setConfig(config)
+self._snap()
 
 # in deactivate()
 self.canvas().snappingUtils().setConfig(QgsProject.instance().snappingConfig())
+
+def _snap(self) -> None:
+    """Snap to the active layer, if the project does not snap."""
+    if not self.isActive() or not self.layer():  # no layer: the project closes, and snapping crashes QGIS
+        return
+    if not QgsProject.instance().snappingConfig().enabled():
+        config = QgsSnappingConfig(QgsProject.instance())  # the tolerance from the options of QGIS
+        config.setEnabled(True)
+        config.setMode(Qgis.SnappingMode.ActiveLayer)
+        config.setTypeFlag(Qgis.SnappingType.Vertex | Qgis.SnappingType.Segment)
+        self.canvas().snappingUtils().setConfig(config)
 ```
 
 If the user must also enter attributes, let QGIS open the form of the layer
