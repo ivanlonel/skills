@@ -78,6 +78,9 @@ icon, because a narrow list shows only the icons. The class connects
 `buttonBox` itself. Leave its connections out of the form: with them, your
 `accept()` runs twice.
 
+A line above the splitter takes half of the window, unless the
+`QVBoxLayout` has `stretch="0,1"`.
+
 ```python
 class RouteWindow(QgsOptionsDialogBase, FORM_CLASS):
     """Edits a bus route."""
